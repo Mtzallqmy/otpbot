@@ -36,7 +36,10 @@ class TG:
             res = self.call("getUpdates", _http_timeout=timeout + 10,
                             offset=self.offset, timeout=timeout,
                             allowed_updates=["message", "callback_query"])
-        except Exception:
+        except Exception as exc:
+            # Never swallow this: a rejected poll (bad token, 409 conflict from a
+            # second poller, network failure) is exactly why a bot goes silent.
+            print("getUpdates failed: %s: %s" % (type(exc).__name__, str(exc)[:200]), flush=True)
             return []
         if not isinstance(res, list):
             return []

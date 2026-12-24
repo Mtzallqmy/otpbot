@@ -88,7 +88,14 @@ class Bot:
                     continue
                 rows.append((o.price, name, o.country, o.count, p))
         if not rows:
-            return "لا توجد عروض متاحة لـ <b>%s</b> حاليًا." % service
+            enabled = ", ".join(self.provider_order()) or "لا شيء"
+            missing = [n for n in ("sms-activate", "grizzly", "5sim") if n not in self.prov]
+            lines = ["لا توجد عروض متاحة لـ <b>%s</b> حاليًا." % service,
+                     "المصادر المفعّلة: %s" % enabled]
+            if missing:
+                lines.append("مصادر غير مفعّلة (تحتاج مفتاح API): %s" % ", ".join(missing))
+            lines.append("جرّب <code>/free %s</code> للأرقام المجانية، أو <code>/sims</code> لشرائحك." % service)
+            return "\n".join(lines)
         rows.sort(key=lambda r: (r[0], -r[3]))
         lines = ["<b>%s</b> — %d عرضًا (الأرخص أولًا)" % (service, len(rows))]
         for price, name, country, count, p in rows[:limit]:
