@@ -79,7 +79,9 @@ class Bot:
             p = self.prov[name]
             try:
                 offers = p.offers(service)
-            except Exception:
+            except Exception as exc:
+                print("provider %s offers failed: %s: %s"
+                      % (name, type(exc).__name__, str(exc)[:160]), flush=True)
                 offers = []
             for o in offers:
                 if o.count is None or o.count <= 0:
@@ -379,6 +381,7 @@ class Bot:
         fn = self.HANDLERS.get(cmd)
         if not fn:
             return self.send(chat_id, "أمر غير معروف. أرسل /help.")
+        print("cmd=%s chat=%s args=%s" % (cmd, chat_id, args), flush=True)
         try:
             fn(self, chat_id, args)
         except Exception as exc:
