@@ -1,4 +1,5 @@
 """SQLite storage: orders, own-SIM pool, SMS inbox, chat allow-list."""
+import os
 import sqlite3
 import threading
 import time
@@ -52,6 +53,9 @@ class Store:
     def __init__(self, path: str):
         self.path = path
         self._local = threading.local()
+        parent = os.path.dirname(os.path.abspath(path))
+        if parent:
+            os.makedirs(parent, exist_ok=True)
 
     def conn(self) -> sqlite3.Connection:
         c = getattr(self._local, "c", None)
