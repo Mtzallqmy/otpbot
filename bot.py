@@ -80,8 +80,9 @@ class Bot:
             try:
                 offers = p.offers(service)
             except Exception as exc:
-                print("provider %s offers failed: %s: %s"
-                      % (name, type(exc).__name__, str(exc)[:160]), flush=True)
+                # Exception text can echo a request URL that carries an API key.
+                print("provider %s offers failed: %s"
+                      % (name, type(exc).__name__), flush=True)
                 offers = []
             for o in offers:
                 if o.count is None or o.count <= 0:
@@ -388,7 +389,7 @@ class Bot:
         fn = self.HANDLERS.get(cmd)
         if not fn:
             return self.send(chat_id, "أمر غير معروف. أرسل /help.")
-        print("cmd=%s chat=%s args=%s" % (cmd, chat_id, args), flush=True)
+        print("cmd=%s chat=***%s" % (cmd, str(chat_id)[-3:]), flush=True)
         try:
             fn(self, chat_id, args)
         except Exception as exc:
@@ -449,7 +450,7 @@ class Bot:
                     if msg:
                         self.handle_message(msg)
             except TelegramError as exc:
-                print("telegram error:", exc, flush=True)
+                print("telegram error:", type(exc).__name__, flush=True)
                 time.sleep(3)
             except Exception:
                 traceback.print_exc()

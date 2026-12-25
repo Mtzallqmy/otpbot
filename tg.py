@@ -1,6 +1,7 @@
 """Zero-dependency Telegram Bot API client (long polling)."""
 import json
 import os
+import re
 import socket
 import urllib.error
 import urllib.request
@@ -31,6 +32,14 @@ def _prefer_ipv4() -> None:
 
 
 _prefer_ipv4()
+
+
+_TOKEN_RE = re.compile(r"bot[0-9]{6,}:[A-Za-z0-9_-]{20,}")
+
+
+def _scrub(text: str, limit: int = 200) -> str:
+    """Keep logged error text, but never a bot token or a credential-bearing URL."""
+    return _TOKEN_RE.sub("bot<redacted>", text)[:limit]
 
 
 class TelegramError(RuntimeError):
@@ -67,7 +76,8 @@ class TG:
         except Exception as exc:
             # Never swallow this: a rejected poll (bad token, 409 conflict from a
             # second poller, network failure) is exactly why a bot goes silent.
-            print("getUpdates failed: %s: %s" % (type(exc).__name__, str(exc)[:200]), flush=True)
+            print("getUpdates failed: %s: %s" % (type(exc).__name__, _scrub(str(exc))),
+                  flush=True)
             return []
         if not isinstance(res, list):
             return []
