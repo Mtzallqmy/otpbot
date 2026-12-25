@@ -1,8 +1,36 @@
 """Zero-dependency Telegram Bot API client (long polling)."""
 import json
+import os
+import socket
 import urllib.error
 import urllib.request
 import uuid
+
+
+def _prefer_ipv4() -> None:
+    """Resolve names to IPv4 first.
+
+    On hosts whose IPv6 route is broken, connecting to an AAAA address hangs
+    until the socket times out, which is how a bot stops answering updates.
+    Set OTP_FORCE_IPV4=0 to keep the system default.
+    """
+    if os.environ.get("OTP_FORCE_IPV4", "1") != "1":
+        return
+    original = socket.getaddrinfo
+
+    def ipv4_first(host, port, family=0, type=0, proto=0, flags=0):
+        try:
+            infos = original(host, port, socket.AF_INET, type, proto, flags)
+            if infos:
+                return infos
+        except socket.gaierror:
+            pass
+        return original(host, port, family, type, proto, flags)
+
+    socket.getaddrinfo = ipv4_first
+
+
+_prefer_ipv4()
 
 
 class TelegramError(RuntimeError):
@@ -33,7 +61,7 @@ class TG:
 
     def get_updates(self, timeout=30):
         try:
-            res = self.call("getUpdates", _http_timeout=timeout + 10,
+            res = self.call("getUpdates", _http_timeout=timeout + 25,
                             offset=self.offset, timeout=timeout,
                             allowed_updates=["message", "callback_query"])
         except Exception as exc:
